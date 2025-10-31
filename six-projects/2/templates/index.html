@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>社交网络分析测试报告</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f9f9f9;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #4a90e2;
+        }
+        .header h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        .header p {
+            color: #7f8c8d;
+            font-size: 1.1em;
+        }
+        .section {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .section h2 {
+            color: #3498db;
+            border-bottom: 1px solid #ecf0f1;
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+        .graph-container {
+            width: 100%;
+            height: 400px;
+            margin: 20px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .metric-card {
+            background-color: #f8f9fa;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            border-radius: 4px;
+        }
+        .metric-card h3 {
+            margin-top: 0;
+            font-size: 1em;
+            color: #2c3e50;
+        }
+        .metric-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #2980b9;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f2f6fc;
+            color: #2c3e50;
+        }
+        tr:hover {
+            background-color: #f5f7fa;
+        }
+        .summary {
+            background-color: #e8f4fc;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #ecf0f1;
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+        .export-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+            margin: 20px 0;
+            transition: background-color 0.3s;
+        }
+        .export-btn:hover {
+            background-color: #2980b9;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #7f8c8d;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>社交网络分析测试报告</h1>
+        <p>基于NetworkX和D3.js的网络可视化与中心性分析</p>
+    </div>
+
+    <div class="section">
+        <h2>测试概述</h2>
+        <p>本报告展示了社交网络分析的结果，包括网络可视化、节点中心性计算、连通分量分析等。</p>
+
+        <div class="summary">
+            <p><strong>测试环境：</strong> Python 3.8+, NetworkX, Matplotlib, D3.js</p>
+            <p><strong>测试时间：</strong> <span id="test-date">2023-11-15</span></p>
+            <p><strong>数据来源：</strong> 动态生成的社交网络数据</p>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>网络可视化</h2>
+        <p>下面的图表展示了社交网络的结构，节点大小表示度中心性，颜色表示接近中心性。</p>
+        <div id="network-graph" class="graph-container">
+            <div class="loading">正在加载网络数据...</div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>网络指标</h2>
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <h3>节点数量</h3>
+                <div class="metric-value" id="node-count">-</div>
+            </div>
+            <div class="metric-card">
+                <h3>边数量</h3>
+                <div class="metric-value" id="edge-count">-</div>
+            </div>
+            <div class="metric-card">
+                <h3>平均度</h3>
+                <div class="metric-value" id="avg-degree">-</div>
+            </div>
+            <div class="metric-card">
+                <h3>网络直径</h3>
+                <div class="metric-value" id="diameter">-</div>
+            </div>
+            <div class="metric-card">
+                <h3>平均路径长度</h3>
+                <div class="metric-value" id="avg-path-length">-</div>
+            </div>
+            <div class="metric-card">
+                <h3>聚类系数</h3>
+                <div class="metric-value" id="clustering-coef">-</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>中心性分析</h2>
+        <p>下表显示了网络中节点的度中心性、接近中心性和介数中心性排名前10的节点。</p>
+
+        <h3>度中心性排名</h3>
+        <table id="degree-centrality-table">
+            <thead>
+                <tr>
+                    <th>节点</th>
+                    <th>度中心性</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td colspan="2" style="text-align: center;">正在加载数据...</td></tr>
+            </tbody>
+        </table>
+
+        <h3>接近中心性排名</h3>
+        <table id="closeness-centrality-table">
+            <thead>
+                <tr>
+                    <th>节点</th>
+                    <th>接近中心性</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td colspan="2" style="text-align: center;">正在加载数据...</td></tr>
+            </tbody>
+        </table>
+
+        <h3>介数中心性排名</h3>
+        <table id="betweenness-centrality-table">
+            <thead>
+                <tr>
+                    <th>节点</th>
+                    <th>介数中心性</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td colspan="2" style="text-align: center;">正在加载数据...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <h2>连通分量分析</h2>
+        <p>下面的图表显示了网络中连通分量的分布情况。</p>
+        <div class="graph-container">
+            <canvas id="component-chart"></canvas>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>测试结论</h2>
+        <p>根据分析结果，该社交网络具有以下特征：</p>
+        <ul>
+            <li>网络呈现小世界特性，平均路径长度较短</li>
+            <li>存在几个高度中心节点，在网络中起到关键作用</li>
+            <li>网络连通性良好，主要连通分量包含大部分节点</li>
+            <li>聚类系数适中，表明网络中存在一定的社区结构</li>
+        </ul>
+    </div>
+
+    <button class="export-btn" onclick="exportReport()">导出HTML报告</button>
+
+    <div class="footer">
+        <p>社交网络分析测试报告 | 生成工具: NetworkX + D3.js + Matplotlib</p>
+    </div>
+
+    <script>
+        // 模拟网络数据（作为后备）
+        const fallbackNetworkData = {
+            nodes: [
+                {id: 0, name: "用户A", degree: 8, closeness: 0.65, betweenness: 0.12},
+                {id: 1, name: "用户B", degree: 6, closeness: 0.58, betweenness: 0.08},
+                {id: 2, name: "用户C", degree: 5, closeness: 0.52, betweenness: 0.05},
+                {id: 3, name: "用户D", degree: 7, closeness: 0.61, betweenness: 0.10},
+                {id: 4, name: "用户E", degree: 4, closeness: 0.48, betweenness: 0.03},
+                {id: 5, name: "用户F", degree: 5, closeness: 0.53, betweenness: 0.06},
+                {id: 6, name: "用户G", degree: 3, closeness: 0.42, betweenness: 0.01},
+                {id: 7, name: "用户H", degree: 6, closeness: 0.57, betweenness: 0.07},
+                {id: 8, name: "用户I", degree: 4, closeness: 0.49, betweenness: 0.04},
+                {id: 9, name: "用户J", degree: 5, closeness: 0.54, betweenness: 0.05}
+            ],
+            links: [
+                {source: 0, target: 1}, {source: 0, target: 2}, {source: 0, target: 3},
+                {source: 1, target: 4}, {source: 1, target: 5}, {source: 2, target: 6},
+                {source: 3, target: 7}, {source: 3, target: 8}, {source: 4, target: 9},
+                {source: 5, target: 7}, {source: 6, target: 8}, {source: 7, target: 9},
+                {source: 0, target: 4}, {source: 1, target: 6}, {source: 2, target: 7},
+                {source: 3, target: 9}, {source: 4, target: 8}, {source: 5, target: 9}
+            ]
+        };
+
+        // API调用函数
+        async function loadNetworkData() {
+            try {
+                const response = await fetch('/api/network/data');
+                const data = await response.json();
+                if (data.success) {
+                    return data.data;
+                } else {
+                    console.error('Failed to load network data:', data.error);
+                    return null;
+                }
+            } catch (error) {
+                console.error('Error loading network data:', error);
+                return null;
+            }
+        }
+
+        async function loadNetworkMetrics() {
+            try {
+                const response = await fetch('/api/network/metrics');
+                const data = await response.json();
+                if (data.success) {
+                    return data.data;
+                } else {
+                    console.error('Failed to load network metrics:', data.error);
+                    return null;
+                }
+            } catch (error) {
+                console.error('Error loading network metrics:', error);
+                return null;
+            }
+        }
+
+        async function loadCentralityData() {
+            try {
+                const response = await fetch('/api/network/centrality?top_n=10');
+                const data = await response.json();
+                if (data.success) {
+                    return data.data;
+                } else {
+                    console.error('Failed to load centrality data:', data.error);
+                    return null;
+                }
+            } catch (error) {
+                console.error('Error loading centrality data:', error);
+                return null;
+            }
+        }
+
+        async function loadComponentsData() {
+            try {
+                const response = await fetch('/api/network/components');
+                const data = await response.json();
+                if (data.success) {
+                    return data.data;
+                } else {
+                    console.error('Failed to load components data:', data.error);
+                    return null;
+                }
+            } catch (error) {
+                console.error('Error loading components data:', error);
+                return null;
+            }
+        }
+
+        // 修改初始化函数
+        document.addEventListener('DOMContentLoaded', async function() {
+            // 设置当前日期
+            document.getElementById('test-date').textContent = new Date().toISOString().split('T')[0];
+
+            // 加载所有数据
+            const networkData = await loadNetworkData();
+            const metrics = await loadNetworkMetrics();
+            const centralityData = await loadCentralityData();
+            const componentsData = await loadComponentsData();
+
+            if (networkData && metrics && centralityData) {
+                // 使用真实数据更新页面
+                updatePageWithRealData(networkData, metrics, centralityData, componentsData);
+            } else {
+                // 使用模拟数据作为后备
+                console.log('Using simulated data as fallback');
+                const fallbackMetrics = {
+                    node_count: 10,
+                    edge_count: 18,
+                    avg_degree: 3.6,
+                    diameter: 3,
+                    avg_path_length: 1.89,
+                    clustering_coef: 0.28
+                };
+                updatePageWithRealData(fallbackNetworkData, fallbackMetrics, null, null);
+            }
+        });
+
+        function updatePageWithRealData(networkData, metrics, centralityData, componentsData) {
+            // 更新网络指标
+            document.getElementById('node-count').textContent = metrics.node_count;
+            document.getElementById('edge-count').textContent = metrics.edge_count;
+            document.getElementById('avg-degree').textContent = metrics.avg_degree.toFixed(2);
+            document.getElementById('diameter').textContent = metrics.diameter;
+            document.getElementById('avg-path-length').textContent =
+                typeof metrics.avg_path_length === 'number' ? metrics.avg_path_length.toFixed(2) : metrics.avg_path_length;
+            document.getElementById('clustering-coef').textContent = metrics.clustering_coef.toFixed(3);
+
+            // 更新中心性表格
+            if (centralityData) {
+                updateCentralityTables(centralityData);
+            } else {
+                // 使用网络数据计算中心性
+                updateCentralityTablesFromNetwork(networkData);
+            }
+
+            // 创建网络图
+            createNetworkGraphWithData(networkData);
+
+            // 创建连通分量图表
+            createComponentChartWithRealData(componentsData);
+        }
+
+        function updateCentralityTables(centralityData) {
+            // 度中心性表格
+            const degreeTable = document.getElementById('degree-centrality-table').getElementsByTagName('tbody')[0];
+            degreeTable.innerHTML = '';
+            centralityData.degree.forEach(item => {
+                const row = degreeTable.insertRow();
+                row.insertCell(0).textContent = item.node;
+                row.insertCell(1).textContent = item.value;
+            });
+
+            // 接近中心性表格
+            const closenessTable = document.getElementById('closeness-centrality-table').getElementsByTagName('tbody')[0];
+            closenessTable.innerHTML = '';
+            centralityData.closeness.forEach(item => {
+                const row = closenessTable.insertRow();
+                row.insertCell(0).textContent = item.node;
+                row.insertCell(1).textContent = item.value;
+            });
+
+            // 介数中心性表格
+            const betweennessTable = document.getElementById('betweenness-centrality-table').getElementsByTagName('tbody')[0];
+            betweennessTable.innerHTML = '';
+            centralityData.betweenness.forEach(item => {
+                const row = betweennessTable.insertRow();
+                row.insertCell(0).textContent = item.node;
+                row.insertCell(1).textContent = item.value;
+            });
+        }
+
+        function updateCentralityTablesFromNetwork(networkData) {
+            // 度中心性表格
+            const degreeTable = document.getElementById('degree-centrality-table').getElementsByTagName('tbody')[0];
+            degreeTable.innerHTML = '';
+            networkData.nodes
+                .sort((a, b) => b.degree - a.degree)
+                .slice(0, 10)
+                .forEach(node => {
+                    const row = degreeTable.insertRow();
+                    row.insertCell(0).textContent = node.name;
+                    row.insertCell(1).textContent = node.degree;
+                });
+
+            // 接近中心性表格
+            const closenessTable = document.getElementById('closeness-centrality-table').getElementsByTagName('tbody')[0];
+            closenessTable.innerHTML = '';
+            networkData.nodes
+                .sort((a, b) => b.closeness - a.closeness)
+                .slice(0, 10)
+                .forEach(node => {
+                    const row = closenessTable.insertRow();
+                    row.insertCell(0).textContent = node.name;
+                    row.insertCell(1).textContent = node.closeness.toFixed(3);
+                });
+
+            // 介数中心性表格
+            const betweennessTable = document.getElementById('betweenness-centrality-table').getElementsByTagName('tbody')[0];
+            betweennessTable.innerHTML = '';
+            networkData.nodes
+                .sort((a, b) => b.betweenness - a.betweenness)
+                .slice(0, 10)
+                .forEach(node => {
+                    const row = betweennessTable.insertRow();
+                    row.insertCell(0).textContent = node.name;
+                    row.insertCell(1).textContent = node.betweenness.toFixed(3);
+                });
+        }
+
+        function createNetworkGraphWithData(networkData) {
+            const container = document.getElementById('network-graph');
+            container.innerHTML = '';
+
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            const svg = d3.select("#network-graph")
+                .append("svg")
+                .attr("width", width)
+                .attr("height", height);
+
+            // 确保links中的source和target是对象引用
+            const nodes = networkData.nodes;
+            const links = networkData.links.map(link => {
+                return {
+                    source: nodes.find(n => n.id === link.source) || link.source,
+                    target: nodes.find(n => n.id === link.target) || link.target
+                };
+            });
+
+            const simulation = d3.forceSimulation(nodes)
+                .force("link", d3.forceLink(links).id(d => d.id).distance(100))
+                .force("charge", d3.forceManyBody().strength(-300))
+                .force("center", d3.forceCenter(width / 2, height / 2));
+
+            const link = svg.append("g")
+                .selectAll("line")
+                .data(links)
+                .enter().append("line")
+                .attr("stroke", "#999")
+                .attr("stroke-opacity", 0.6)
+                .attr("stroke-width", 2);
+
+            const node = svg.append("g")
+                .selectAll("circle")
+                .data(nodes)
+                .enter().append("circle")
+                .attr("r", d => 5 + (d.degree || 1) * 2)
+                .attr("fill", d => {
+                    // 根据接近中心性设置颜色
+                    const closeness = d.closeness || 0;
+                    if (closeness > 0.6) return "#e74c3c";
+                    if (closeness > 0.5) return "#f39c12";
+                    if (closeness > 0.4) return "#2ecc71";
+                    return "#3498db";
+                })
+                .attr("stroke", "#fff")
+                .attr("stroke-width", 1.5)
+                .call(d3.drag()
+                    .on("start", dragstarted)
+                    .on("drag", dragged)
+                    .on("end", dragended));
+
+            node.append("title")
+                .text(d => `${d.name}\n度: ${d.degree || 0}\n接近中心性: ${(d.closeness || 0).toFixed(3)}`);
+
+            simulation.on("tick", () => {
+                link
+                    .attr("x1", d => d.source.x)
+                    .attr("y1", d => d.source.y)
+                    .attr("x2", d => d.target.x)
+                    .attr("y2", d => d.target.y);
+
+                node
+                    .attr("cx", d => d.x)
+                    .attr("cy", d => d.y);
+            });
+
+            function dragstarted(event, d) {
+                if (!event.active) simulation.alphaTarget(0.3).restart();
+                d.fx = d.x;
+                d.fy = d.y;
+            }
+
+            function dragged(event, d) {
+                d.fx = event.x;
+                d.fy = event.y;
+            }
+
+            function dragended(event, d) {
+                if (!event.active) simulation.alphaTarget(0);
+                d.fx = null;
+                d.fy = null;
+            }
+        }
+
+        function createComponentChartWithRealData(componentsData) {
+            const ctx = document.getElementById('component-chart').getContext('2d');
+
+            // 如果没有真实数据，使用模拟数据
+            if (!componentsData) {
+                componentsData = {
+                    labels: ['主连通分量', '分量2', '分量3', '分量4'],
+                    sizes: [18, 3, 2, 2]
+                };
+            }
+
+            const chartData = {
+                labels: componentsData.labels,
+                datasets: [{
+                    label: '节点数量',
+                    data: componentsData.sizes,
+                    backgroundColor: [
+                        'rgba(52, 152, 219, 0.7)',
+                        'rgba(46, 204, 113, 0.7)',
+                        'rgba(155, 89, 182, 0.7)',
+                        'rgba(241, 196, 15, 0.7)',
+                        'rgba(230, 126, 34, 0.7)',
+                        'rgba(231, 76, 60, 0.7)'
+                    ],
+                    borderColor: [
+                        'rgba(52, 152, 219, 1)',
+                        'rgba(46, 204, 113, 1)',
+                        'rgba(155, 89, 182, 1)',
+                        'rgba(241, 196, 15, 1)',
+                        'rgba(230, 126, 34, 1)',
+                        'rgba(231, 76, 60, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            };
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: '节点数量'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: '连通分量'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 导出报告功能
+        function exportReport() {
+            const reportContent = document.documentElement.outerHTML;
+            const blob = new Blob([reportContent], {type: 'text/html'});
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '社交网络分析报告.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>

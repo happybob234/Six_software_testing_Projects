@@ -1,0 +1,6 @@
+哈夫曼编码是一种高效的数据压缩算法。
+它通过给出现频率高的字符较短的编码，出现频率低的字符较长的编码，
+来达到无损压缩数据的目的。
+This is a sample text for Huffman coding demonstration.
+1234567890
+!@#$%^&*()

@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>彩票概率计算与收益分析工具</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --secondary: #2ecc71;
+            --danger: #e74c3c;
+            --dark: #2c3e50;
+            --light: #ecf0f1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: var(--dark);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: var(--primary);
+            border-bottom: 2px solid var(--light);
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+            transition: border 0.3s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+
+        .btn {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        .btn:hover {
+            background: #2980b9;
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+        }
+
+        .btn-secondary:hover {
+            background: #27ae60;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-top: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .result-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: var(--secondary);
+            border-bottom: 2px solid var(--light);
+            padding-bottom: 10px;
+        }
+
+        .probability-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .probability-item:last-child {
+            border-bottom: none;
+        }
+
+        .probability-name {
+            font-weight: 600;
+        }
+
+        .probability-value {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .highlight {
+            background-color: rgba(46, 204, 113, 0.1);
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+        }
+
+        .highlight-value {
+            font-size: 1.5rem;
+            color: var(--secondary);
+            font-weight: 700;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>彩票概率计算与收益分析工具</h1>
+            <p class="subtitle">基于组合数学与超几何分布的专业彩票分析</p>
+        </header>
+
+        <div class="grid">
+            <div class="card">
+                <h2 class="card-title">彩票规则设置</h2>
+                <div class="form-group">
+                    <label for="lotteryType">彩票类型</label>
+                    <select id="lotteryType">
+                        <option value="standard">标准型 (如双色球)</option>
+                        <option value="simple">简单型 (如排列三)</option>
+                        <option value="custom">自定义</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="totalNumbers">总号码数量</label>
+                    <input type="number" id="totalNumbers" value="33" min="1">
+                </div>
+
+                <div class="form-group">
+                    <label for="drawnNumbers">开奖号码数量</label>
+                    <input type="number" id="drawnNumbers" value="6" min="1">
+                </div>
+
+                <div class="form-group">
+                    <label for="selectedNumbers">选择号码数量</label>
+                    <input type="number" id="selectedNumbers" value="6" min="1">
+                </div>
+
+                <div class="form-group">
+                    <label for="ticketCost">单注价格 (元)</label>
+                    <input type="number" id="ticketCost" value="2" min="0.1" step="0.1">
+                </div>
+
+                <div class="form-group">
+                    <label for="jackpot">头奖金额 (万元)</label>
+                    <input type="number" id="jackpot" value="500" min="1">
+                </div>
+
+                <button id="calculateBtn" class="btn">计算概率与收益</button>
+                <button id="resetBtn" class="btn btn-danger" style="margin-left: 10px;">重置</button>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">核心理论</h2>
+                <p><strong>组合数学</strong>：计算从n个不同元素中取出k个元素的组合数，公式为：</p>
+                <p style="text-align: center; margin: 15px 0; font-weight: bold;">C(n, k) = n! / (k! × (n-k)!)</p>
+
+                <p><strong>超几何分布</strong>：用于计算在不放回抽样的条件下，中奖号码的分布概率。</p>
+                <p style="text-align: center; margin: 15px 0; font-weight: bold;">
+                    P(X=k) = [C(K, k) × C(N-K, n-k)] / C(N, n)
+                </p>
+
+                <p>其中：</p>
+                <ul style="padding-left: 20px; margin-top: 10px;">
+                    <li>N：总号码数量</li>
+                    <li>K：中奖号码数量</li>
+                    <li>n：选择的号码数量</li>
+                    <li>k：匹配的号码数量</li>
+                </ul>
+
+                <div class="highlight">
+                    <p><strong>预期收益</strong> = (中奖概率 × 奖金) - 购彩成本</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="results" class="result-card" style="display: none;">
+            <h2 class="result-title">计算结果</h2>
+
+            <div class="probability-item">
+                <span class="probability-name">总组合数</span>
+                <span id="totalCombinations" class="probability-value"></span>
+            </div>
+
+            <h3 style="margin: 20px 0 10px 0; color: var(--dark);">各奖项中奖概率</h3>
+
+            <div id="probabilityResults">
+                <!-- 概率结果将通过JavaScript动态生成 -->
+            </div>
+
+            <div class="highlight">
+                <p>预期收益分析</p>
+                <div class="probability-item">
+                    <span class="probability-name">单注预期收益</span>
+                    <span id="expectedReturn" class="probability-value"></span>
+                </div>
+                <div class="probability-item">
+                    <span class="probability-name">投资回报率</span>
+                    <span id="roi" class="probability-value"></span>
+                </div>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <p><strong>结论：</strong> <span id="conclusion"></span></p>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>彩票概率计算与收益分析工具 &copy; 2023 | 基于组合数学与超几何分布</p>
+            <p>提示：彩票有风险，投资需谨慎。本工具仅用于概率计算与学习目的。</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const calculateBtn = document.getElementById('calculateBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const resultsDiv = document.getElementById('results');
+            const probabilityResults = document.getElementById('probabilityResults');
+
+            // 计算组合数 C(n, k)
+            function combination(n, k) {
+                if (k < 0 || k > n) return 0;
+                if (k === 0 || k === n) return 1;
+
+                k = Math.min(k, n - k);
+                let result = 1;
+                for (let i = 1; i <= k; i++) {
+                    result = result * (n - k + i) / i;
+                }
+                return Math.round(result);
+            }
+
+            // 计算中奖概率
+            function calculateProbability(total, drawn, selected, matched) {
+                if (matched > selected || matched > drawn) return 0;
+
+                const numerator = combination(drawn, matched) * combination(total - drawn, selected - matched);
+                const denominator = combination(total, selected);
+
+                return numerator / denominator;
+            }
+
+            // 格式化概率显示
+            function formatProbability(prob) {
+                if (prob === 0) return "0";
+                if (prob >= 0.01) return (prob * 100).toFixed(2) + "%";
+
+                // 对于极小的概率，使用科学计数法
+                const scientific = prob.toExponential(2);
+                return scientific.replace('e', ' × 10^') + " (" + (prob * 100).toFixed(10) + "%)";
+            }
+
+            // 格式化大数字
+            function formatNumber(num) {
+                if (num >= 1e9) {
+                    return (num / 1e9).toFixed(2) + '亿';
+                } else if (num >= 1e4) {
+                    return (num / 1e4).toFixed(2) + '万';
+                } else {
+                    return num.toLocaleString();
+                }
+            }
+
+            // 计算并显示结果
+            calculateBtn.addEventListener('click', async function() {
+                // 获取输入值
+                const totalNumbers = parseInt(document.getElementById('totalNumbers').value);
+                const drawnNumbers = parseInt(document.getElementById('drawnNumbers').value);
+                const selectedNumbers = parseInt(document.getElementById('selectedNumbers').value);
+                const ticketCost = parseFloat(document.getElementById('ticketCost').value);
+                const jackpot = parseFloat(document.getElementById('jackpot').value);
+
+                try {
+                    // 发送请求到后端API
+                    const response = await fetch('http://localhost:5000/api/calculate', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            totalNumbers,
+                            drawnNumbers,
+                            selectedNumbers,
+                            ticketCost,
+                            jackpot
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(data.error || '计算失败');
+                    }
+
+                    // 更新UI显示结果
+                    document.getElementById('totalCombinations').textContent = data.formatted_total_combinations;
+
+                    // 更新概率结果
+                    probabilityResults.innerHTML = '';
+                    data.probabilities.forEach(item => {
+                        const probItem = document.createElement('div');
+                        probItem.className = 'probability-item';
+
+                        const probName = document.createElement('span');
+                        probName.className = 'probability-name';
+                        probName.textContent = `匹配 ${item.matched} 个号码`;
+
+                        const probValue = document.createElement('span');
+                        probValue.className = 'probability-value';
+                        probValue.textContent = item.formatted_probability;
+
+                        probItem.appendChild(probName);
+                        probItem.appendChild(probValue);
+                        probabilityResults.appendChild(probItem);
+                    });
+
+                    // 更新预期收益
+                    document.getElementById('expectedReturn').textContent = data.formatted_expected_return;
+                    document.getElementById('roi').textContent = data.formatted_roi;
+
+                    // 更新结论
+                    const conclusion = document.getElementById('conclusion');
+                    conclusion.textContent = data.conclusion.text;
+                    conclusion.style.color = data.conclusion.type === 'positive' ? 'var(--secondary)' : 'var(--danger)';
+
+                    // 显示结果区域
+                    resultsDiv.style.display = 'block';
+                } catch (error) {
+                    alert('计算错误: ' + error.message);
+                }
+            });
+
+            // 重置按钮
+            resetBtn.addEventListener('click', function() {
+                document.getElementById('totalNumbers').value = '33';
+                document.getElementById('drawnNumbers').value = '6';
+                document.getElementById('selectedNumbers').value = '6';
+                document.getElementById('ticketCost').value = '2';
+                document.getElementById('jackpot').value = '500';
+
+                resultsDiv.style.display = 'none';
+            });
+            // 彩票类型选择
+            document.getElementById('lotteryType').addEventListener('change', async function() {
+                const type = this.value;
+
+                try {
+                    const response = await fetch(`http://localhost:5000/api/preset/${type}`);
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(data.error || '获取预设配置失败');
+                    }
+
+                    // 更新表单值
+                    document.getElementById('totalNumbers').value = data.totalNumbers;
+                    document.getElementById('drawnNumbers').value = data.drawnNumbers;
+                    document.getElementById('selectedNumbers').value = data.selectedNumbers;
+                    document.getElementById('ticketCost').value = data.ticketCost;
+                    document.getElementById('jackpot').value = data.jackpot;
+
+                    // 隐藏结果区域
+                    resultsDiv.style.display = 'none';
+                } catch (error) {
+                    console.error('获取预设配置错误:', error);
+                    // 如果API调用失败，使用原来的默认值作为fallback
+                    switch(type) {
+                        case 'standard':
+                            document.getElementById('totalNumbers').value = '33';
+                            document.getElementById('drawnNumbers').value = '6';
+                            document.getElementById('selectedNumbers').value = '6';
+                            document.getElementById('ticketCost').value = '2';
+                            document.getElementById('jackpot').value = '500';
+                            break;
+                        case 'simple':
+                            document.getElementById('totalNumbers').value = '10';
+                            document.getElementById('drawnNumbers').value = '3';
+                            document.getElementById('selectedNumbers').value = '3';
+                            document.getElementById('ticketCost').value = '2';
+                            document.getElementById('jackpot').value = '10';
+                            break;
+                        case 'custom':
+                            // 自定义，不清空值
+                            break;
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
